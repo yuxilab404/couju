@@ -5,7 +5,6 @@
  * 不解释里面的规则文字。这里只存票和反馈，两样的真源都是 SQLite。
  */
 import { stat, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
 import {
   IDEAS,
   type IdeaComment,
@@ -68,13 +67,14 @@ export class Ideas {
 
   constructor(
     private db: Db,
-    private webDir: string,
+    /** ideas.json 的路径 */
+    private file: string,
     private now: () => number = Date.now,
   ) {}
 
   /** ideas.json 的内容；文件按修改时间缓存，换前端后自动读新的 */
   async defs(): Promise<IdeaDef[]> {
-    const file = join(this.webDir, 'ideas.json');
+    const file = this.file;
     let key: string;
     try {
       const st = await stat(file);

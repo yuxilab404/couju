@@ -22,7 +22,7 @@ const db = new Db(join(cfg.dataDir, 'couju.db'));
 const mailer = createMailer(cfg);
 const accounts = new Accounts(db, cfg, mailer);
 const ratings = new Ratings(db);
-const ideas = new Ideas(db, cfg.webDir);
+const ideas = new Ideas(db, cfg.ideasFile);
 const rooms = new Rooms({ log: console.log, ratings });
 // 上一个进程优雅退出时留下的房间表（ADR-0006）：读回后大家重连就接着打
 const handoffPath = join(cfg.dataDir, 'rooms-handoff.json');

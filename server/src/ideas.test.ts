@@ -72,7 +72,7 @@ describe('灵感区接口', () => {
     db = new Db(':memory:');
     db.run("INSERT INTO allowed_emails(email, created_at) VALUES ('friend@x.com', 0)");
     const accounts = new Accounts(db, cfg, mailer);
-    app = createApp({ cfg, accounts, rooms: new Rooms(), ratings: new Ratings(db), ideas: new Ideas(db, web, () => now) });
+    app = createApp({ cfg, accounts, rooms: new Rooms(), ratings: new Ratings(db), ideas: new Ideas(db, join(web, 'ideas.json'), () => now) });
   });
 
   it('没登录不能看、不能投', async () => {
@@ -154,7 +154,7 @@ describe('灵感区接口', () => {
 
   it('ideas.json 换了内容后读到新的', async () => {
     const web = mkdtempSync(join(tmpdir(), 'couju-ideas-'));
-    const ideas = new Ideas(db, web);
+    const ideas = new Ideas(db, join(web, 'ideas.json'));
     expect(await ideas.defs()).toEqual([]);
     writeFileSync(join(web, 'ideas.json'), JSON.stringify([idea()]));
     expect((await ideas.defs()).map((d) => d.id)).toEqual(['coup']);

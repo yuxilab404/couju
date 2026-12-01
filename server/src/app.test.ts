@@ -29,7 +29,7 @@ beforeAll(async () => {
   const accounts = new Accounts(db, cfg, mailer);
   const ratings = new Ratings(db);
   const rooms = new Rooms({ ratings });
-  const app = createApp({ cfg, accounts, rooms, ratings, ideas: new Ideas(db, web) });
+  const app = createApp({ cfg, accounts, rooms, ratings, ideas: new Ideas(db, join(web, 'ideas.json')) });
   server = serve({ fetch: app.fetch, hostname: '127.0.0.1', port: 0 }) as Server;
   accounts.onSessionsRevoked = attachWebSocket(server, accounts, rooms).revalidate;
   await new Promise((r) => server.once('listening', r));
@@ -64,7 +64,7 @@ describe('挂在子路径下', () => {
     const cfg = testConfig({ webDir: web, baseUrl: 'https://x.test/game', basePath: '/game/' });
     const m = new FakeMailer();
     const db = new Db(':memory:');
-    const app = createApp({ cfg, accounts: new Accounts(db, cfg, m), rooms: new Rooms(), ratings: new Ratings(db), ideas: new Ideas(db, web) });
+    const app = createApp({ cfg, accounts: new Accounts(db, cfg, m), rooms: new Rooms(), ratings: new Ratings(db), ideas: new Ideas(db, join(web, 'ideas.json')) });
     const page = await app.fetch(new Request('http://h/game/room/abc'));
     expect(await page.text()).toContain('<base href="/game/" />');
     expect((await app.fetch(new Request('http://h/game/index.html'))).status).toBe(200);
