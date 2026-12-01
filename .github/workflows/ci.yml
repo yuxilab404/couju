@@ -44,7 +44,7 @@ jobs:
           mkdir -p out/couju
           cp dist/server/server.mjs out/couju/
           cp -r dist/web out/couju/web
-          cp deploy/Dockerfile deploy/miao-deploy.sh out/couju/
+          cp deploy/Dockerfile deploy/miao-deploy.sh deploy/couju-notify.sh deploy/couju-watch.sh deploy/couju-poll.sh out/couju/
           echo "$COUJU_BUILD_ID" > out/couju/BUILD_ID
           tar czf out/couju.tar.gz -C out couju
           (cd out && sha256sum couju.tar.gz > couju.tar.gz.sha256)
