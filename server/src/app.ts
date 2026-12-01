@@ -4,12 +4,14 @@ import type { IncomingMessage, Server } from 'node:http';
 import { extname, join, normalize, sep } from 'node:path';
 import { Hono, type Context } from 'hono';
 import { createMiddleware } from 'hono/factory';
+import { createHash, timingSafeEqual } from 'node:crypto';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { LIMITS, WS_PATH, type ClientMsg, type ServerMsg } from '@couju/protocol';
 import { Accounts, toMe, toPublic, type UserRow } from './accounts.ts';
 import { AUTH, type Config } from './config.ts';
 import { HttpError } from './errors.ts';
+import type { Ideas } from './ideas.ts';
 import type { Ratings } from './ratings.ts';
 import { Rooms, type Conn } from './rooms.ts';
 
@@ -20,6 +22,8 @@ export interface AppDeps {
   accounts: Accounts;
   rooms: Rooms;
   ratings: Ratings;
+  /** 灵感区（ADR-0011） */
+  ideas: Ideas;
   /** 仅开发模式：取最近一封邮件里的验证码 */
   devOutbox?: Map<string, string>;
 }
@@ -40,7 +44,7 @@ async function body(c: Context): Promise<Record<string, unknown>> {
   }
 }
 
-export function createApp({ cfg, accounts, rooms, ratings, devOutbox }: AppDeps) {
+export function createApp({ cfg, accounts, rooms, ratings, ideas, devOutbox }: AppDeps) {
   const app = new Hono<Env>();
   const secure = cfg.baseUrl.startsWith('https://');
 
@@ -79,6 +83,19 @@ export function createApp({ cfg, accounts, rooms, ratings, devOutbox }: AppDeps)
     accounts.logout(getCookie(c, AUTH.cookieName));
     deleteCookie(c, AUTH.cookieName, { path: cfg.basePath });
     return c.json({ ok: true });
+  });
+
+  // 灵感区导出（ADR-0011）：给 Claude 读的只读汇总。带 COUJU_IDEAS_TOKEN，或者管理员会话
+  app.get('/api/ideas/export', async (c) => {
+    const auth = c.req.header('authorization') ?? '';
+    const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    if (!(cfg.ideasToken && bearer && sameSecret(bearer, cfg.ideasToken))) {
+      const user = accounts.userBySession(getCookie(c, AUTH.cookieName));
+      if (!user) throw new HttpError(401, '未登录');
+      if (!user.is_admin) throw new HttpError(403, '需要管理员权限');
+    }
+    const since = Number(c.req.query('since') ?? 0);
+    return c.json(await ideas.exportAll(Number.isFinite(since) && since > 0 ? since : 0));
   });
 
   // 以下全部要求登录
@@ -133,6 +150,26 @@ export function createApp({ cfg, accounts, rooms, ratings, devOutbox }: AppDeps)
     });
   });
 
+  // 灵感区（ADR-0011）：候选在 ideas.json，票和反馈在库里
+  app.get('/api/ideas', login, async (c) => c.json({ ideas: await ideas.list(c.get('user').id) }));
+  app.put('/api/ideas/:id/vote', login, async (c) => {
+    await ideas.vote(c.req.param('id'), c.get('user').id, true);
+    return c.json({ ok: true });
+  });
+  app.delete('/api/ideas/:id/vote', login, async (c) => {
+    await ideas.vote(c.req.param('id'), c.get('user').id, false);
+    return c.json({ ok: true });
+  });
+  app.get('/api/ideas/:id/comments', login, async (c) => c.json({ comments: await ideas.comments(c.req.param('id')) }));
+  app.post('/api/ideas/:id/comments', login, async (c) => {
+    const b = await body(c);
+    return c.json({ comment: await ideas.addComment(c.req.param('id'), c.get('user').id, b.body) });
+  });
+  app.delete('/api/ideas/comments/:cid', login, (c) => {
+    ideas.deleteComment(Number(c.req.param('cid')), c.get('user'));
+    return c.json({ ok: true });
+  });
+
   const WL = '/api/admin/whitelist';
   app.get(WL, login, adminOnly, (c) => c.json({ entries: accounts.whitelist(), admins: [...cfg.adminEmails] }));
   app.post(WL, login, adminOnly, async (c) => {
@@ -164,6 +201,12 @@ export function createApp({ cfg, accounts, rooms, ratings, devOutbox }: AppDeps)
       return app.fetch(req);
     },
   };
+}
+
+/** 定长比较，不让响应时间泄露 token 对了几位 */
+function sameSecret(a: string, b: string): boolean {
+  const h = (s: string) => createHash('sha256').update(s).digest();
+  return timingSafeEqual(h(a), h(b));
 }
 
 const MIME: Record<string, string> = {
