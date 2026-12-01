@@ -18,6 +18,24 @@ sha=$(cat "$src/BUILD_ID")
 mkdir -p "$ROOT/data" "$ROOT/web/releases" "$ROOT/backups"
 [ -f "$ROOT/env" ] || { log "缺少 $ROOT/env"; exit 1; }
 
+# 出事通知的两个脚本跟着每次部署更新（couju-poll 每轮调用它们）。先装，后面回滚时就能用上。
+install_tools() {
+  mkdir -p "$ROOT/bin"
+  local f
+  for f in couju-notify couju-watch; do
+    [ -f "$src/$f.sh" ] || continue
+    cp "$src/$f.sh" "$ROOT/bin/.$f.tmp" && chmod 755 "$ROOT/bin/.$f.tmp" && mv -f "$ROOT/bin/.$f.tmp" "$ROOT/bin/$f"
+  done
+  # couju-poll 装在 /usr/local/bin，要 sudo，不自动换；包里的新版放在旁边，变了就在日志里提醒
+  if [ -f "$src/couju-poll.sh" ]; then
+    cp "$src/couju-poll.sh" "$ROOT/bin/couju-poll.sh"
+    cmp -s "$src/couju-poll.sh" /usr/local/bin/couju-poll 2>/dev/null ||
+      log "couju-poll 有新版本，需要手动装：sudo install -m 755 $ROOT/bin/couju-poll.sh /usr/local/bin/couju-poll"
+  fi
+}
+install_tools
+notify() { [ -x "$ROOT/bin/couju-notify" ] && "$ROOT/bin/couju-notify" send "$@"; return 0; }
+
 running() { docker ps -q -f 'name=^couju$' | grep -q .; }
 
 health() {
@@ -84,8 +102,8 @@ else
   stop_container
   # 先换前端再起新服务端，二者版本一致
   swap_web
-  run_container "couju:$new_hash"
-  if ! wait_healthy; then
+  # docker run 本身失败也要走回滚，不能让 set -e 直接退出、把站停在那儿
+  if ! run_container "couju:$new_hash" || ! wait_healthy; then
     log "新版本没起来，回滚到 ${prev:-无}"
     docker logs --tail 50 couju || true
     stop_container
@@ -94,13 +112,23 @@ else
       ln -sfn "$prev_web" "$ROOT/web/.current-tmp"
       mv -Tf "$ROOT/web/.current-tmp" "$ROOT/web/current"
     fi
-    [ -n "$prev" ] && run_container "$prev"
+    if [ -n "$prev" ] && run_container "$prev" && wait_healthy; then
+      log "已回滚到 $prev"
+      # couju-poll 不再反复重试这个版本，等下一个
+      echo "$sha" > "$ROOT/failed-build"
+      notify day "rollback-$sha" "凑局新版本没上去，已自动回滚" "新版本 $sha 的服务端 20 秒内没通过健康检查，已经退回上一个版本，站点正常。这个版本不会再自动重试，修好后合一个新版本就会照常部署。
+看日志：journalctl -u couju-deploy --since today"
+    else
+      notify urgent "rollback-failed-$sha" "凑局线上挂了：回滚也没起来" "新版本 $sha 没起来，退回上一个版本（${prev:-没有上一个版本}）也没通过健康检查，现在站是挂的。
+看日志：docker logs --tail 100 couju；journalctl -u couju-deploy --since today"
+    fi
     exit 1
   fi
   log "新服务端已运行"
 fi
 
 echo "$sha" > "$ROOT/deployed"
+rm -f "$ROOT/failed-build"
 
 # 清理：前端保留最近 5 个版本，镜像保留最近 3 个
 current=$(readlink "$ROOT/web/current" | sed 's#releases/##')

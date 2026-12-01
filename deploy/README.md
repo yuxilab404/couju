@@ -14,6 +14,7 @@
 | 备份 | `/var/lib/couju/backups/`，每次部署前一份，保留 10 份 |
 | 当前版本 | `/var/lib/couju/deployed` |
 | 自动部署 | `couju-deploy.timer` 每 2 分钟跑 `/usr/local/bin/couju-poll` |
+| 出事通知 | `/var/lib/couju/bin/couju-watch`、`couju-notify`（每次部署自动更新），推送配置 `/var/lib/couju/notify.env`（600，不入库）；状态在 `/var/lib/couju/notify/` |
 
 ## 发布流程
 
@@ -26,12 +27,43 @@
 
 不需要任何部署密钥：仓库公开，Release 用 Actions 自带的 `GITHUB_TOKEN` 发布，miao 匿名下载。
 
+## 出事时发微信
+
+`couju-poll` 每轮先跑 `couju-watch`，出事时由 `couju-notify` 推到 Owner 的微信（Server酱，和狼人杀插件用同一个）。部署成功不发。
+
+| 情况 | 什么时候发 |
+|---|---|
+| 线上挂了：健康检查连续 3 次（约 6 分钟）没过，或者新版本回滚后也没起来 | 马上发，半夜也发；恢复后再发一条"恢复了" |
+| 新版本没起来、已自动回滚，站点正常 | 白天马上发，夜里（22 点到 9 点）攒到早上 |
+| 部署卡住：Release 上的新版本 1 小时还没部署上（下载失败、校验没过、备份失败、部署脚本出错等），消息里带最近一次失败原因 | 攒到第二天早上 9 点；早上之前自己部署上了就撤掉 |
+
+- "很久没有新版本"不算卡住：只有 Release 上的版本比线上新、又迟迟没上去才算。
+- 回滚过的版本记在 `/var/lib/couju/failed-build`，`couju-poll` 不再每 2 分钟重试它（每次重试都要停一次容器）；合一个新版本就照常部署。想手动重试同一个版本：`rm /var/lib/couju/failed-build`。
+- Server酱免费额度每天只有几条：同一件事 12 小时内只发一次，到点的多条合成一条。
+- 没有 `notify.env` 就只写日志、不发。
+
+配置（只在 miao 上做，key 不进仓库、不发到聊天里）：
+
+```bash
+read -rsp 'Server酱 SendKey: ' k && printf 'NOTIFY_KEY=%s\n' "$k" > /var/lib/couju/notify.env && chmod 600 /var/lib/couju/notify.env && unset k && echo
+/var/lib/couju/bin/couju-notify test     # 发一条测试消息
+```
+
+想改用企业微信群机器人：在 `notify.env` 里加 `NOTIFY_KIND=wecom`，`NOTIFY_KEY` 填 webhook 地址里的 key。
+
+`couju-poll` 本身装在 `/usr/local/bin`，部署不会自动换它。它有改动时部署日志会提示，手动装一次：
+
+```bash
+sudo install -m 755 /var/lib/couju/bin/couju-poll.sh /usr/local/bin/couju-poll
+```
+
 ## 常用操作
 
 ```bash
 # 看状态
 docker ps -f name=couju; curl -s 127.0.0.1:8790/api/health; cat /var/lib/couju/deployed   # health 里 build 是服务端版本，web 是前端版本
 journalctl -u couju-deploy --since today    # 自动部署日志
+ls /var/lib/couju/notify/queue                # 排队等早上发的通知
 docker logs --tail 100 couju                # 服务日志
 
 # 回滚服务端到上一个镜像
