@@ -18,6 +18,8 @@ export interface Config {
   mailFrom: string;
   dev: boolean;
   buildId: string;
+  /** 灵感区导出接口的只读 token（ADR-0011）；空 = 只有管理员会话能读 */
+  ideasToken: string;
 }
 
 export function loadConfig(): Config {
@@ -40,6 +42,7 @@ export function loadConfig(): Config {
     mailFrom: env('MAIL_FROM', '凑局 <no-reply@example.com>'),
     dev: env('COUJU_DEV') === '1',
     buildId: env('COUJU_BUILD_ID', 'dev'),
+    ideasToken: env('COUJU_IDEAS_TOKEN'),
   };
 }
 

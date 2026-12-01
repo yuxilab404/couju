@@ -5,6 +5,7 @@ import { Connection } from '../connection.ts';
 import type { GameRegistry } from '../registry.ts';
 import { Admin } from './Admin.tsx';
 import { fetchMe } from './api.ts';
+import { Ideas } from './Ideas.tsx';
 import { Avatar } from './Avatar.tsx';
 import { Lobby } from './Lobby.tsx';
 import { Login } from './Login.tsx';
@@ -80,6 +81,9 @@ function Authed({ me, setMe, games, buildId }: { me: Me; setMe(m: Me | null): vo
           </a>
           {cs.status !== 'open' && <span className="conn-badge">{cs.status === 'connecting' ? '连接中…' : '断线重连中…'}</span>}
           <span className="spacer" />
+          <a href={href('/ideas')} onClick={(e) => (e.preventDefault(), navigate('/ideas'))}>
+            灵感
+          </a>
           {me.isAdmin && (
             <a href={href('/admin')} onClick={(e) => (e.preventDefault(), navigate('/admin'))}>
               管理
@@ -96,6 +100,8 @@ function Authed({ me, setMe, games, buildId }: { me: Me; setMe(m: Me | null): vo
             <Room key={route.roomId ?? 'new'} roomId={route.roomId} />
           ) : route.name === 'me' ? (
             <Profile />
+          ) : route.name === 'ideas' ? (
+            <Ideas key={route.ideaId ?? 'list'} ideaId={route.ideaId} />
           ) : route.name === 'admin' && me.isAdmin ? (
             <Admin />
           ) : (

@@ -419,3 +419,34 @@ test('手机竖屏：三个真人打完一局斗地主，结算和资料页显�
   for (const o of others) await o.context().close();
 });
 
+
+test('手机竖屏：灵感区看候选、投想玩、留反馈再删掉', async ({ page }, info) => {
+  await login(page, `${info.project.name}-ideas@e2e.test`);
+  await page.getByRole('link', { name: '灵感', exact: true }).tap();
+  await expect(page.getByRole('heading', { name: '灵感' })).toBeVisible();
+  await expect(page.getByText('Exploding Kittens')).toBeVisible();
+  await expectFits(page, '灵感区列表');
+  await shot(page, '灵感区列表');
+
+  const card = page.locator('.idea-card', { hasText: '政变' });
+  await card.getByRole('button', { name: /^想玩/ }).tap();
+  await expect(card.getByRole('button', { name: /^想玩 ✓ · \d+$/ })).toBeVisible();
+
+  await card.getByRole('link').first().tap();
+  await expect(page).toHaveURL(/\/game\/ideas\/coup$/);
+  await expect(page.getByText('原名 Coup')).toBeVisible();
+  await expect(page.getByRole('heading', { name: '质疑' })).toBeVisible();
+  await expectFits(page, '灵感区详情');
+  await shot(page, '灵感区详情');
+
+  await page.getByLabel(/想说点什么/).fill('规则看懂了，想试试诈唬');
+  await page.getByRole('button', { name: '发送' }).tap();
+  await expect(page.getByText('规则看懂了，想试试诈唬')).toBeVisible();
+  await expectFits(page, '灵感区发了反馈');
+  await shot(page, '灵感区发了反馈');
+  await page.locator('.idea-comments li', { hasText: '规则看懂了' }).getByRole('button', { name: '删除' }).tap();
+  await expect(page.getByText('规则看懂了，想试试诈唬')).toBeHidden();
+
+  await page.getByRole('button', { name: '← 灵感' }).tap();
+  await expect(page).toHaveURL(/\/game\/ideas$/);
+});

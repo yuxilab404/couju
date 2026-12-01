@@ -57,7 +57,7 @@ export function toMe(u: UserRow): Me {
   return { ...toPublic(u), email: u.email, isAdmin: !!u.is_admin };
 }
 
-const USER_COLS = `id, email, nickname, avatar_ver, (avatar IS NOT NULL) AS has_avatar, is_admin, created_at, ${RATING_COL}`;
+export const USER_COLS = `id, email, nickname, avatar_ver, (avatar IS NOT NULL) AS has_avatar, is_admin, created_at, ${RATING_COL}`;
 
 export class Accounts {
   constructor(

@@ -126,3 +126,69 @@ export const LIMITS = {
 } as const;
 
 export const WS_PATH = '/ws';
+
+// ── 灵感区（ADR-0011）：候选内容在前端目录的 ideas.json，票和反馈在服务端；只走 HTTP，不走 WebSocket ──
+
+/** idea 候选、building 在做、live 已上线、shelved 搁置 */
+export type IdeaStatus = 'idea' | 'building' | 'live' | 'shelved';
+
+export interface IdeaRuleSection {
+  title: string;
+  items: string[];
+}
+
+/** ideas.json 里的一条，人写的内容，服务端只校验形状 */
+export interface IdeaDef {
+  /** 小写字母、数字、连字符，定了不改（票和反馈挂在它上面） */
+  id: string;
+  /** 站内显示名 */
+  name: string;
+  /** 原名，让朋友一眼认出是哪个游戏，比如 "Coup" */
+  aka?: string;
+  players: { min: number; max: number };
+  /** 一局大约几分钟 */
+  minutes: number;
+  oneLine: string;
+  rules: IdeaRuleSection[];
+  ai: { level: '低' | '中' | '高'; note: string };
+  status: IdeaStatus;
+  /** 上线后对应 web/src/games.ts 里的游戏 id */
+  gameId?: string;
+  /** 哪天加进来的，YYYY-MM-DD */
+  addedAt: string;
+}
+
+export interface IdeaSummary extends IdeaDef {
+  /** 投了「想玩」的人，先投的在前 */
+  voters: PublicUser[];
+  myVote: boolean;
+  comments: number;
+}
+
+export interface IdeaComment {
+  id: number;
+  ideaId: string;
+  user: PublicUser;
+  body: string;
+  at: number;
+}
+
+/** 给 Claude 读的汇总（GET /api/ideas/export） */
+export interface IdeasExport {
+  generatedAt: number;
+  ideas: {
+    id: string;
+    name: string;
+    aka?: string;
+    status: IdeaStatus;
+    votes: { nickname: string; at: number }[];
+    comments: { nickname: string; body: string; at: number }[];
+  }[];
+}
+
+export const IDEAS = {
+  /** 一条反馈最多几个字 */
+  commentMaxChars: 500,
+  /** 每人每天最多发几条反馈（北京时间） */
+  commentsPerDay: 50,
+} as const;
