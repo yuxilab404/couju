@@ -119,6 +119,9 @@ else
       notify day "rollback-$sha" "凑局新版本没上去，已自动回滚" "新版本 $sha 的服务端 20 秒内没通过健康检查，已经退回上一个版本，站点正常。这个版本不会再自动重试，修好后合一个新版本就会照常部署。
 看日志：journalctl -u couju-deploy --since today"
     else
+      # 登记成 couju-watch 的故障状态：之后的健康检查不再重复报"挂了"，恢复时会报"恢复了"
+      mkdir -p "$ROOT/notify"
+      [ -f "$ROOT/notify/down-since" ] || echo "${COUJU_NOW:-$(date +%s)}" > "$ROOT/notify/down-since"
       notify urgent "rollback-failed-$sha" "凑局线上挂了：回滚也没起来" "新版本 $sha 没起来，退回上一个版本（${prev:-没有上一个版本}）也没通过健康检查，现在站是挂的。
 看日志：docker logs --tail 100 couju；journalctl -u couju-deploy --since today"
     fi

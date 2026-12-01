@@ -197,6 +197,16 @@ describe('couju-watch', () => {
     expect(pushes()[0]).toContain('线上还是 aaa111');
   });
 
+  it('卡住的版本被更新的版本替换：撤掉旧版本的排队提醒', () => {
+    watch(['pending', 'bbb222'], DAY);
+    watch(['pending', 'bbb222'], DAY + 3600);
+    expect(queued()).toHaveLength(1);
+    watch(['pending', 'ccc333'], at('2026-12-02T08:50:00'));
+    expect(queued()).toEqual([]);
+    watch(['tick'], at('2026-12-02T09:00:00'));
+    expect(pushes()).toEqual([]);
+  });
+
   it('换了一个新版本就重新计时', () => {
     watch(['pending', 'bbb222'], DAY);
     watch(['pending', 'ccc333'], DAY + 3000);
@@ -298,5 +308,12 @@ esac
     expect(deploy(NIGHT)).toBe(1);
     expect(titles()).toEqual(['凑局线上挂了：回滚也没起来']);
     expect(existsSync(join(root, 'failed-build'))).toBe(false);
+
+    // 健康检查接着认这次故障：不重复报"挂了"，恢复时报"恢复了"
+    for (let i = 1; i <= 4; i++) run(WATCH, ['tick'], NIGHT + i * 120);
+    expect(titles()).toHaveLength(1);
+    writeFileSync(join(stub, 'health'), '0');
+    run(WATCH, ['tick'], NIGHT + 600);
+    expect(titles()).toEqual(['凑局线上挂了：回滚也没起来', '凑局恢复了']);
   });
 });

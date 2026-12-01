@@ -52,6 +52,8 @@ pending() {
   t=$(now)
   read -r pb first 2>/dev/null <"$DIR/pending" || true
   if [ "${pb:-}" != "$build" ]; then
+    # 旧的待部署版本已经被更新的版本替换，它的排队提醒过时了
+    notify drop stuck-
     first=$t
     echo "$build $first" >"$DIR/pending"
     rm -f "$DIR/pending-reason"
