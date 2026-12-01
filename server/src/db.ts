@@ -57,6 +57,24 @@ CREATE TABLE IF NOT EXISTS rating_changes (
   PRIMARY KEY (match_id, user_id)
 );
 CREATE INDEX IF NOT EXISTS idx_rating_changes_user ON rating_changes(user_id, match_id);
+-- 灵感区（ADR-0011）：候选内容在前端目录的 ideas.json，这里只存票和反馈，idea_id 对应它的 id
+CREATE TABLE IF NOT EXISTS idea_votes (
+  idea_id TEXT NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  created_at INTEGER NOT NULL,
+  PRIMARY KEY (idea_id, user_id)
+);
+CREATE TABLE IF NOT EXISTS idea_comments (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  idea_id TEXT NOT NULL,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  body TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  -- 软删：本人或管理员删了以后不再显示，也不进导出
+  deleted_at INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_idea_comments ON idea_comments(idea_id, created_at);
+CREATE INDEX IF NOT EXISTS idx_idea_comments_user ON idea_comments(user_id, created_at);
 `;
 
 export type Row = Record<string, unknown>;

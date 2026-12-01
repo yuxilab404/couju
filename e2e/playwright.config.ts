@@ -42,6 +42,7 @@ export default defineConfig({
           `${p}-lr@e2e.test`,
           `${p}-gd@e2e.test`,
           `${p}-zjh@e2e.test`,
+          `${p}-ideas@e2e.test`,
           ...[1, 2, 3].map((i) => `${p}-r${i}@e2e.test`),
         ]),
       ].join(','),

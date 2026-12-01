@@ -6,6 +6,7 @@ export type Route =
   | { name: 'room'; roomId: string | null }
   | { name: 'me' }
   | { name: 'admin' }
+  | { name: 'ideas'; ideaId: string | null }
   | { name: 'login' };
 
 const listeners = new Set<() => void>();
@@ -20,6 +21,8 @@ export function navigate(path: string, replace = false): void {
 export function parseRoute(path: string): Route {
   const m = /^\/room\/([a-z0-9]+)\/?$/.exec(path);
   if (m) return { name: 'room', roomId: m[1] === 'new' ? null : m[1] };
+  const idea = /^\/ideas(?:\/([a-z0-9-]+))?\/?$/.exec(path);
+  if (idea) return { name: 'ideas', ideaId: idea[1] ?? null };
   if (path === '/me') return { name: 'me' };
   if (path === '/admin') return { name: 'admin' };
   if (path === '/login') return { name: 'login' };

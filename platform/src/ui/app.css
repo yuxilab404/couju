@@ -177,6 +177,29 @@ label > input, label > select { color: var(--text); font-size: 15px; }
 .rules-doc li { margin: 3px 0; }
 .rules-doc table { margin: 6px 0; }
 
+/* 灵感区（ADR-0011） */
+.ideas, .idea-group { display: flex; flex-direction: column; gap: 10px; }
+.idea-group h3 { margin: 4px 0 0; }
+.idea-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.idea-card { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.idea-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.idea-title { font-weight: 600; font-size: 16px; }
+.idea-aka { font-weight: normal; font-size: 14px; margin-left: 2px; }
+.idea-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.idea-voters { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.idea-back { align-self: flex-start; }
+.idea-detail p { margin: 6px 0; }
+.idea-rules { padding: 0; margin-top: 8px; overflow: visible; }
+.idea-form { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+textarea {
+  font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--card); color: var(--text); resize: vertical; width: 100%; min-width: 0;
+}
+label > textarea { color: var(--text); font-size: 15px; }
+.idea-comments { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.idea-comments li { display: flex; gap: 8px; align-items: flex-start; }
+.idea-comment-body { margin: 2px 0 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+
 @media (max-width: 560px) {
   .rules-overlay { padding: 8px; }
   .rules-dialog { max-height: calc(100dvh - 16px); }
