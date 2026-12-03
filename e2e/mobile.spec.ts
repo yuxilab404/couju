@@ -422,7 +422,13 @@ test('手机竖屏：三个真人打完一局斗地主，结算和资料页显�
 
 test('手机竖屏：灵感区看候选、投想玩、留反馈再删掉', async ({ page }, info) => {
   await login(page, `${info.project.name}-ideas@e2e.test`);
-  await page.getByRole('link', { name: '灵感', exact: true }).tap();
+  // 大厅顶上有醒目的入口卡片，点一下进灵感区
+  const teaser = page.getByRole('link', { name: /下一个游戏投票中/ });
+  await expect(teaser).toBeVisible();
+  await expect(teaser).toContainText('去投票');
+  await expectFits(page, '大厅灵感入口');
+  await shot(page, '大厅灵感入口');
+  await teaser.tap();
   await expect(page.getByRole('heading', { name: '灵感' })).toBeVisible();
   await expect(page.getByText('Exploding Kittens')).toBeVisible();
   await expectFits(page, '灵感区列表');
@@ -449,4 +455,10 @@ test('手机竖屏：灵感区看候选、投想玩、留反馈再删掉', async
 
   await page.getByRole('button', { name: '← 灵感' }).tap();
   await expect(page).toHaveURL(/\/game\/ideas$/);
+
+  // 回大厅，入口卡片上能看到自己投了哪个
+  await page.getByRole('link', { name: '凑局', exact: true }).tap();
+  await expect(page.getByRole('link', { name: /下一个游戏投票中/ })).toContainText('你投了政变');
+  await expectFits(page, '大厅灵感入口（投过票）');
+  await shot(page, '大厅灵感入口（投过票）');
 });
