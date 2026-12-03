@@ -177,6 +177,28 @@ label > input, label > select { color: var(--text); font-size: 15px; }
 .rules-doc li { margin: 3px 0; }
 .rules-doc table { margin: 6px 0; }
 
+/* 大厅顶上的灵感区入口：比别的卡片醒目，整张能点 */
+.ideas-teaser {
+  position: relative; display: flex; flex-direction: column; gap: 6px;
+  border: 2px solid var(--accent);
+  background: linear-gradient(135deg, rgba(224, 122, 95, 0.16), rgba(224, 122, 95, 0.03) 70%), var(--card);
+  transition: transform 0.1s ease, box-shadow 0.15s;
+}
+.ideas-teaser:hover { box-shadow: 0 4px 16px rgba(200, 85, 61, 0.2); }
+.ideas-teaser:active { transform: scale(0.98); }
+.ideas-teaser h2 { margin: 0; font-size: 20px; color: var(--accent); padding-right: 64px; }
+.teaser-badge {
+  position: absolute; top: 14px; right: 14px; font-size: 12px; font-weight: 600;
+  padding: 2px 9px; border-radius: 99px; background: var(--accent); color: var(--accent-text);
+}
+.teaser-names { font-weight: 600; overflow-wrap: anywhere; }
+.teaser-foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.teaser-avatars { display: flex; gap: 2px; }
+.teaser-cta {
+  font-size: 14px; font-weight: 600; padding: 5px 14px; border-radius: 8px;
+  background: var(--accent); color: var(--accent-text); white-space: nowrap;
+}
+
 /* 灵感区（ADR-0011） */
 .ideas, .idea-group { display: flex; flex-direction: column; gap: 10px; }
 .idea-group h3 { margin: 4px 0 0; }
