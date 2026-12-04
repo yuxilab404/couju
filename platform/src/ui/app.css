@@ -257,7 +257,18 @@ label > textarea { color: var(--text); font-size: 15px; }
 .game-cta { margin-top: auto; font-size: 13px; color: var(--accent); font-weight: 600; }
 
 /* 反馈（ADR-0012）：顶栏一个小按钮，弹窗里写字、勾类型 */
-.feedback-btn { white-space: nowrap; }
+.feedback-btn {
+  position: relative; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  padding: 4px 12px; border-radius: 99px; font-size: 14px; font-weight: 600;
+  background: var(--accent); color: var(--accent-text); border-color: var(--accent);
+}
+.feedback-dot {
+  position: absolute; top: -3px; right: -3px; width: 9px; height: 9px; border-radius: 50%;
+  background: #e5484d; border: 2px solid var(--card);
+}
+.feedback-prompt { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: space-between; }
+.feedback-prompt > span { flex: 1 1 180px; }
+.feedback-prompt.compact { margin-top: 10px; padding-top: 10px; border-top: 1px dashed var(--line); font-size: 14px; }
 .feedback-body {
   display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px;
   /* 矮屏或者把文本框拉高时，在弹窗里面滚动，发送按钮总能滚到 */

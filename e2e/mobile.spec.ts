@@ -467,6 +467,11 @@ test('手机竖屏：灵感区看候选、投想玩、留反馈再删掉', async
 
 test('手机竖屏：顶栏点反馈，写一句、勾类型发出去，上线后弹提醒', async ({ page }, info) => {
   await login(page, `${info.project.name}-fb@e2e.test`);
+  // 入口要显眼：顶栏实心按钮带小红点，大厅里还有一张「说两句」卡片
+  await expect(page.locator('.feedback-dot')).toBeVisible();
+  await expect(page.getByRole('button', { name: '说两句' })).toBeVisible();
+  await expectFits(page, '大厅反馈入口');
+  await shot(page, '大厅反馈入口');
   await page.getByRole('button', { name: '反馈', exact: true }).tap();
   const dialog = page.getByRole('dialog', { name: '反馈' });
   await expect(dialog).toBeInViewport({ ratio: 1 });
@@ -477,6 +482,8 @@ test('手机竖屏：顶栏点反馈，写一句、勾类型发出去，上线�
   await dialog.getByRole('button', { name: '发送' }).tap();
   await expect(dialog.getByRole('heading', { name: '收到了' })).toBeVisible();
   await dialog.getByRole('button', { name: '好' }).tap();
+  // 点开过一次，小红点就不再挂
+  await expect(page.locator('.feedback-dot')).toHaveCount(0);
 
   // 灵感区引导说想玩的类型：类型放在前面
   await page.getByRole('link', { name: '灵感', exact: true }).tap();

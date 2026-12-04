@@ -8,7 +8,7 @@ import { scoreKey, type RoomPublic, type SeatSlot } from '../wire.ts';
 import { usePlatform } from './App.tsx';
 import { Avatar } from './Avatar.tsx';
 import { GamePicker } from './GameTiles.tsx';
-import { feedbackWhere } from './Feedback.tsx';
+import { FeedbackPrompt, feedbackWhere } from './Feedback.tsx';
 import { href } from '../base.ts';
 import { navigate } from './router.ts';
 import { tableActivity } from '../update.ts';
@@ -430,6 +430,7 @@ function Playing({ st, session, def }: { st: RoomState; session: RoomSession; de
               <span className="muted">等房主决定下一局…</span>
             )}
           </div>
+          <FeedbackPrompt compact text="这局玩得怎么样？" />
         </DraggableResult>
       )}
     </div>
