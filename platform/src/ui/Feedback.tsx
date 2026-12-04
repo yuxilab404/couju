@@ -14,14 +14,51 @@ export const feedbackWhere = new Store<Omit<FeedbackContext, 'path'>>({});
 /** 谁都能打开反馈弹窗；types=true 时把「想玩什么类型」放在前面（灵感区用） */
 export const feedbackUi = new Store<{ open: boolean; types: boolean }>({ open: false, types: false });
 export function openFeedback(types = false): void {
+  markFeedbackSeen();
   feedbackUi.set({ open: true, types });
 }
 
+/** 没点过反馈的人，按钮上挂一个小红点；点开过一次就不再挂 */
+const SEEN_KEY = 'couju.feedback.seen';
+const feedbackSeen = new Store<boolean>(readSeen());
+function readSeen(): boolean {
+  try {
+    return localStorage.getItem(SEEN_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+function markFeedbackSeen(): void {
+  if (feedbackSeen.get()) return;
+  try {
+    localStorage.setItem(SEEN_KEY, '1');
+  } catch {
+    /* 隐私模式等存不了就算了，只是少个小红点 */
+  }
+  feedbackSeen.set(() => true);
+}
+
+/** 顶栏的反馈按钮：主题色实心胶囊，比旁边的文字链接显眼；没点过的人带个小红点 */
 export function FeedbackButton() {
+  const seen = useSyncExternalStore(feedbackSeen.subscribe, feedbackSeen.get);
   return (
-    <button className="small feedback-btn" onClick={() => openFeedback()}>
+    <button className="feedback-btn" onClick={() => openFeedback()}>
+      <span aria-hidden="true">💬</span>
       反馈
+      {!seen && <span className="feedback-dot" aria-hidden="true" />}
     </button>
+  );
+}
+
+/** 页面里的「说两句」入口：大厅一张卡片、每局结算里一行 */
+export function FeedbackPrompt({ text, compact = false }: { text: string; compact?: boolean }) {
+  return (
+    <div className={compact ? 'feedback-prompt compact' : 'card feedback-prompt'}>
+      <span>{text}</span>
+      <button className={compact ? 'small' : 'primary'} onClick={() => openFeedback()}>
+        说两句
+      </button>
+    </div>
   );
 }
 

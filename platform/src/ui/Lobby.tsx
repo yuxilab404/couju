@@ -8,6 +8,7 @@ import { Avatar } from './Avatar.tsx';
 import { GameLaunchTiles } from './GameTiles.tsx';
 import { ideasTeaser, type IdeasTeaser } from './ideasTeaser.ts';
 import { navigate } from './router.ts';
+import { FeedbackPrompt } from './Feedback.tsx';
 
 const PHASE: Record<string, string> = { waiting: '等人中', playing: '游戏中', ended: '结算中' };
 
@@ -54,6 +55,8 @@ export function Lobby() {
           </button>
         </form>
       </section>
+
+      <FeedbackPrompt text="哪里不好玩、想要什么功能、想玩什么游戏？告诉我们，做好了会通知你。" />
 
       <section className="card">
         <h2>正在进行</h2>
