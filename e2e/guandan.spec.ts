@@ -15,7 +15,7 @@ test('掼蛋：一个人 + 三个机器人打完一副', async ({ page }) => {
   test.setTimeout(240_000);
   await login(page, 'admin4@e2e.test');
   await page.getByRole('button', { name: '建房' }).click();
-  await page.getByLabel('游戏').selectOption({ label: '掼蛋' });
+  await page.getByRole('radio', { name: '掼蛋', exact: true }).click();
   await page.getByLabel('打多久').selectOption({ label: '只打一副' });
   // 固定 4 人，对家一队
   await expect(page.locator('.seats > *')).toHaveCount(4);

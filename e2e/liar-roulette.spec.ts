@@ -14,7 +14,7 @@ async function login(page: Page, email: string) {
 test('唬牌：一个人 + 三个机器人打到只剩一个活人', async ({ page }) => {
   await login(page, 'admin3@e2e.test');
   await page.getByRole('button', { name: '建房' }).click();
-  await page.getByLabel('游戏').selectOption({ label: '唬牌' });
+  await page.getByRole('radio', { name: '唬牌', exact: true }).click();
   await page.getByLabel('人数').selectOption('4');
   await expect(page.locator('.seats > *')).toHaveCount(4);
   await page.getByRole('button', { name: '开始' }).click();

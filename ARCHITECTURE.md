@@ -53,6 +53,7 @@ interface GameDef<S, A, V, O = {}, I = never> {
   id: string;                     // 'doudizhu'，进快照和大厅元数据
   version: number;                // 规则或状态结构变了就加一；交接时不一致则拒绝接手
   name: string;
+  blurb?: string;                 // 一句话介绍，大厅和房间里选游戏的卡片上显示
   players: { min: number; max: number };
   teams?(n: number): number[];    // 每个座位的队伍号；有固定队伍的游戏声明，平台据此排座位和显示
   options?: OptionSpec<O>[];      // 建房时的可选规则，平台画通用表单

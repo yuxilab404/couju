@@ -242,3 +242,16 @@ label > textarea { color: var(--text); font-size: 15px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
 }
+
+/* 选游戏的卡片（大厅开桌、房间里房主换游戏）：所有游戏摊开，手机上两列 */
+.game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; margin-top: 10px; }
+.game-tile {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 4px;
+  text-align: left; padding: 10px 12px; border: 2px solid var(--line); border-radius: var(--radius); min-width: 0;
+}
+.game-tile[aria-checked='true'] { border-color: var(--accent); background: rgba(200, 85, 61, 0.08); }
+.game-tile-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+.game-tile-head .tag { margin-left: 0; }
+.game-name { font-weight: 600; font-size: 16px; }
+.game-blurb { font-size: 13px; color: var(--muted); line-height: 1.4; }
+.game-cta { margin-top: auto; font-size: 13px; color: var(--accent); font-weight: 600; }

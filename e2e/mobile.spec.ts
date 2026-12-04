@@ -192,7 +192,7 @@ test('手机竖屏用手指从登录一路打完一局斗地主', async ({ page 
 test('手机竖屏用手指打完一局唬牌（5 人桌）', async ({ page }, info) => {
   await login(page, `${info.project.name}-lr@e2e.test`);
   await page.getByRole('button', { name: '建房' }).tap();
-  await page.getByLabel('游戏').selectOption({ label: '唬牌' });
+  await page.getByRole('radio', { name: '唬牌', exact: true }).tap();
   // 人数最多的桌：座位最挤
   await page.getByLabel('人数').selectOption('5');
   await expect(page.locator('.seats > *')).toHaveCount(5);
@@ -244,7 +244,7 @@ test('手机竖屏用手指打完一副掼蛋（4 人，三个机器人）', asy
   test.setTimeout(240_000);
   await login(page, `${info.project.name}-gd@e2e.test`);
   await page.getByRole('button', { name: '建房' }).tap();
-  await page.getByLabel('游戏').selectOption({ label: '掼蛋' });
+  await page.getByRole('radio', { name: '掼蛋', exact: true }).tap();
   await page.getByLabel('打多久').selectOption({ label: '只打一副' });
   await expect(page.locator('.seats > *')).toHaveCount(4);
   await expect(page.getByText('队伍 2').first()).toBeVisible();
@@ -318,8 +318,10 @@ test('手机竖屏用手指打完一副掼蛋（4 人，三个机器人）', asy
 
 test('手机竖屏用手指打完一局炸金花（6 人桌）', async ({ page }, info) => {
   await login(page, `${info.project.name}-zjh@e2e.test`);
-  await page.getByRole('button', { name: '建房' }).tap();
-  await page.getByLabel('游戏').selectOption({ label: '炸金花' });
+  // 从大厅的游戏卡片直接开一桌炸金花，进房就是选中的
+  await page.getByRole('button', { name: '开一桌炸金花' }).tap();
+  await expect(page).toHaveURL(/\/game\/room\/[a-z0-9]{6}$/);
+  await expect(page.getByRole('radio', { name: '炸金花', exact: true })).toHaveAttribute('aria-checked', 'true');
   // 人数最多的桌：座位最挤
   await page.getByLabel('人数').selectOption('6');
   await expect(page.locator('.seats > *')).toHaveCount(6);

@@ -11,6 +11,7 @@ const zhajinhua = defineTurnGame<State, Action, View, Options>({
   id: 'zhajinhua',
   version: 1,
   name: '炸金花',
+  blurb: '每人三张暗牌，比胆量加注，牌最大或者唬走所有人就赢。',
   mode: 'turn',
   players: { min: 2, max: 6 },
   options: [
