@@ -4,6 +4,7 @@ import type { Me } from '@couju/protocol';
 import { Connection } from '../connection.ts';
 import type { GameRegistry } from '../registry.ts';
 import { Admin } from './Admin.tsx';
+import { FeedbackButton, FeedbackDialog, ShipNotices } from './Feedback.tsx';
 import { fetchMe } from './api.ts';
 import { Ideas } from './Ideas.tsx';
 import { Avatar } from './Avatar.tsx';
@@ -81,6 +82,7 @@ function Authed({ me, setMe, games, buildId }: { me: Me; setMe(m: Me | null): vo
           </a>
           {cs.status !== 'open' && <span className="conn-badge">{cs.status === 'connecting' ? '连接中…' : '断线重连中…'}</span>}
           <span className="spacer" />
+          <FeedbackButton />
           <a href={href('/ideas')} onClick={(e) => (e.preventDefault(), navigate('/ideas'))}>
             灵感
           </a>
@@ -95,6 +97,8 @@ function Authed({ me, setMe, games, buildId }: { me: Me; setMe(m: Me | null): vo
           </a>
         </header>
         <UpdateToast updates={updates} inRoom={route.name === 'room'} />
+        <FeedbackDialog />
+        <ShipNotices />
         <main className="content">
           {route.name === 'room' ? (
             <Room key={route.roomId ?? 'new'} roomId={route.roomId} />

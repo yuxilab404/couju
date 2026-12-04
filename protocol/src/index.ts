@@ -192,3 +192,62 @@ export const IDEAS = {
   /** 每人每天最多发几条反馈（北京时间） */
   commentsPerDay: 50,
 } as const;
+
+// ── 朋友反馈与上线提醒（ADR-0012）：只走 HTTP ──
+
+/** 反馈里「想玩什么类型的游戏」的选项；用来挑灵感区的新候选 */
+export const GAME_TYPES = ['卡牌', '嘴炮推理', '派对反应', '策略桌游', '骰子运气', '合作', '两人对战'] as const;
+
+/** 提交反馈时前端顺带带上的位置，方便看是在哪儿遇到的问题 */
+export interface FeedbackContext {
+  /** 站内路径，比如 /room/abc123 */
+  path: string;
+  roomId?: string;
+  gameId?: string;
+  gameName?: string;
+  /** 房间阶段：waiting / playing / ended */
+  phase?: string;
+}
+
+/** 上线提醒：反馈的东西或投票想玩的游戏上线后，下次打开凑局弹一次 */
+export interface ShipNotice {
+  id: number;
+  text: string;
+  at: number;
+}
+
+/** 给 Claude 读的反馈汇总（GET /api/ops/feedback） */
+export interface FeedbackExport {
+  generatedAt: number;
+  feedback: {
+    id: number;
+    userId: number;
+    nickname: string;
+    body: string;
+    gameTypes: string[];
+    context: FeedbackContext;
+    at: number;
+    mailedAt: number | null;
+    shippedAt: number | null;
+    shipNote: string;
+  }[];
+  /** 所有反馈里勾选的类型计数，多的在前 */
+  gameTypeCounts: { type: string; count: number }[];
+  /** 票数达到门槛的候选 */
+  ideaMilestones: { ideaId: string; reachedAt: number; mailedAt: number | null; shippedAt: number | null; shipNote: string }[];
+}
+
+export const FEEDBACK = {
+  /** 一条反馈最多几个字 */
+  maxChars: 1000,
+  /** 每人每天最多几条（北京时间） */
+  perDay: 20,
+  /** 自己填的类型最多几个字 */
+  customTypeMaxChars: 30,
+  /** 一个候选几个人想玩就发邮件排开发 */
+  ideaVoteThreshold: 2,
+  /** 反馈和投票邮件每天最多发几封（和登录验证码共用 Resend 额度，留够给登录） */
+  mailsPerDay: 30,
+  /** 上线说明最多几个字 */
+  shipNoteMaxChars: 100,
+} as const;

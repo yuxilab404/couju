@@ -11,6 +11,7 @@ import { LIMITS, WS_PATH, type ClientMsg, type ServerMsg } from '@couju/protocol
 import { Accounts, toMe, toPublic, type UserRow } from './accounts.ts';
 import { AUTH, type Config } from './config.ts';
 import { HttpError } from './errors.ts';
+import type { Feedback } from './feedback.ts';
 import type { Ideas } from './ideas.ts';
 import type { Ratings } from './ratings.ts';
 import { Rooms, type Conn } from './rooms.ts';
@@ -24,6 +25,8 @@ export interface AppDeps {
   ratings: Ratings;
   /** 灵感区（ADR-0011） */
   ideas: Ideas;
+  /** 朋友反馈与上线提醒（ADR-0012） */
+  feedback: Feedback;
   /** 仅开发模式：取最近一封邮件里的验证码 */
   devOutbox?: Map<string, string>;
 }
@@ -44,7 +47,19 @@ async function body(c: Context): Promise<Record<string, unknown>> {
   }
 }
 
-export function createApp({ cfg, accounts, rooms, ratings, ideas, devOutbox }: AppDeps) {
+/** 运维接口的 body 可以不带 */
+async function optionalBody(c: Context): Promise<Record<string, unknown>> {
+  const text = await c.req.text();
+  if (!text.trim()) return {};
+  try {
+    const v = JSON.parse(text) as unknown;
+    return v && typeof v === 'object' ? (v as Record<string, unknown>) : {};
+  } catch {
+    throw new HttpError(400, '请求格式不正确');
+  }
+}
+
+export function createApp({ cfg, accounts, rooms, ratings, ideas, feedback, devOutbox }: AppDeps) {
   const app = new Hono<Env>();
   const secure = cfg.baseUrl.startsWith('https://');
 
@@ -96,6 +111,30 @@ export function createApp({ cfg, accounts, rooms, ratings, ideas, devOutbox }: A
     }
     const since = Number(c.req.query('since') ?? 0);
     return c.json(await ideas.exportAll(Number.isFinite(since) && since > 0 ? since : 0));
+  });
+
+  // 运维接口（ADR-0012）：给 Claude 读反馈、标记已上线。带 COUJU_OPS_TOKEN，或者管理员会话
+  const ops = createMiddleware<Env>(async (c, next) => {
+    const auth = c.req.header('authorization') ?? '';
+    const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    if (!(cfg.opsToken && bearer && sameSecret(bearer, cfg.opsToken))) {
+      const user = accounts.userBySession(getCookie(c, AUTH.cookieName));
+      if (!user) throw new HttpError(401, '未登录');
+      if (!user.is_admin) throw new HttpError(403, '需要管理员权限');
+    }
+    await next();
+  });
+  app.get('/api/ops/feedback', ops, (c) => {
+    const since = Number(c.req.query('since') ?? 0);
+    return c.json(feedback.exportAll(Number.isFinite(since) && since > 0 ? since : 0));
+  });
+  app.post('/api/ops/feedback/:id/shipped', ops, async (c) => {
+    const b = await optionalBody(c);
+    return c.json(feedback.shipFeedback(Number(c.req.param('id')), b.note));
+  });
+  app.post('/api/ops/ideas/:id/shipped', ops, async (c) => {
+    const b = await optionalBody(c);
+    return c.json(await feedback.shipIdea(c.req.param('id'), b.note));
   });
 
   // 以下全部要求登录
@@ -153,7 +192,10 @@ export function createApp({ cfg, accounts, rooms, ratings, ideas, devOutbox }: A
   // 灵感区（ADR-0011）：候选在 ideas.json，票和反馈在库里
   app.get('/api/ideas', login, async (c) => c.json({ ideas: await ideas.list(c.get('user').id) }));
   app.put('/api/ideas/:id/vote', login, async (c) => {
-    await ideas.vote(c.req.param('id'), c.get('user').id, true);
+    const id = c.req.param('id');
+    await ideas.vote(id, c.get('user').id, true);
+    // 票数第一次到门槛就发邮件排开发（ADR-0012）；发信在后台，不拖慢投票
+    if (await feedback.ideaVoted(id)) void feedback.flush();
     return c.json({ ok: true });
   });
   app.delete('/api/ideas/:id/vote', login, async (c) => {
@@ -167,6 +209,20 @@ export function createApp({ cfg, accounts, rooms, ratings, ideas, devOutbox }: A
   });
   app.delete('/api/ideas/comments/:cid', login, (c) => {
     ideas.deleteComment(Number(c.req.param('cid')), c.get('user'));
+    return c.json({ ok: true });
+  });
+
+  // 朋友反馈（ADR-0012）：存库后在后台发邮件，发信失败不影响提交
+  app.post('/api/feedback', login, async (c) => {
+    const b = await body(c);
+    const r = await feedback.submit(c.get('user').id, b);
+    void feedback.flush();
+    return c.json(r);
+  });
+  app.get('/api/me/notices', login, (c) => c.json({ notices: feedback.notices(c.get('user').id) }));
+  app.post('/api/me/notices/seen', login, async (c) => {
+    const b = await body(c);
+    feedback.markSeen(c.get('user').id, b.ids);
     return c.json({ ok: true });
   });
 

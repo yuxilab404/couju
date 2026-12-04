@@ -6,6 +6,7 @@ import { IDEAS } from '@couju/protocol';
 import { Accounts } from './accounts.ts';
 import { createApp } from './app.ts';
 import { Db } from './db.ts';
+import { Feedback } from './feedback.ts';
 import { Ideas, parseIdea } from './ideas.ts';
 import { Ratings } from './ratings.ts';
 import { Rooms } from './rooms.ts';
@@ -72,7 +73,8 @@ describe('灵感区接口', () => {
     db = new Db(':memory:');
     db.run("INSERT INTO allowed_emails(email, created_at) VALUES ('friend@x.com', 0)");
     const accounts = new Accounts(db, cfg, mailer);
-    app = createApp({ cfg, accounts, rooms: new Rooms(), ratings: new Ratings(db), ideas: new Ideas(db, join(web, 'ideas.json'), () => now) });
+    const ideas = new Ideas(db, join(web, 'ideas.json'), () => now);
+    app = createApp({ cfg, accounts, rooms: new Rooms(), ratings: new Ratings(db), ideas, feedback: new Feedback(db, cfg, mailer, ideas, () => now, () => {}) });
   });
 
   it('没登录不能看、不能投', async () => {
@@ -171,5 +173,11 @@ describe('仓库里的 ideas.json', () => {
     expect(parsed.every(Boolean), '有一条格式不对，服务端会跳过它').toBe(true);
     const ids = parsed.map((d) => d!.id);
     expect(new Set(ids).size).toBe(ids.length);
+  });
+  it('灵感区始终是 3 个候选：上线一个就补一个新的（ADR-0012）', async () => {
+    const { readFileSync } = await import('node:fs');
+    const raw = JSON.parse(readFileSync(new URL('../../web/public/ideas.json', import.meta.url), 'utf8')) as unknown[];
+    const candidates = raw.map(parseIdea).filter((d) => d?.status === 'idea');
+    expect(candidates, '把上线的候选改成 live 时，同一个 PR 里补一个新候选').toHaveLength(3);
   });
 });

@@ -3,11 +3,12 @@
  * 候选内容来自 ideas.json（服务端合并了票数），这里只管显示和提交。
  */
 import { useCallback, useEffect, useState } from 'react';
-import { IDEAS, type IdeaComment, type IdeaStatus, type IdeaSummary } from '@couju/protocol';
+import { FEEDBACK, IDEAS, type IdeaComment, type IdeaStatus, type IdeaSummary } from '@couju/protocol';
 import { href } from '../base.ts';
 import { api } from './api.ts';
 import { playersText } from './GameTiles.tsx';
 import { usePlatform } from './App.tsx';
+import { openFeedback } from './Feedback.tsx';
 import { Avatar } from './Avatar.tsx';
 import { navigate } from './router.ts';
 
@@ -44,7 +45,8 @@ export function Ideas({ ideaId }: { ideaId: string | null }) {
 }
 
 function IdeaList({ ideas, onChange }: { ideas: IdeaSummary[]; onChange(): void }) {
-  const [showShelved, setShowShelved] = useState(false);
+  // 已上线的去大厅玩，搁置的不再投：都先收起来
+  const [showFolded, setShowFolded] = useState<Partial<Record<IdeaStatus, boolean>>>({});
   const groups = ORDER.map((status) => ({
     status,
     items: ideas.filter((i) => i.status === status).sort((a, b) => b.voters.length - a.voters.length),
@@ -54,13 +56,21 @@ function IdeaList({ ideas, onChange }: { ideas: IdeaSummary[]; onChange(): void 
     <div className="ideas">
       <section className="card">
         <h2>灵感</h2>
-        <p className="muted small">想玩哪个就点「想玩」，看完规则有想法就留一句，下次挑新游戏照这个来。</p>
+        <p className="muted small">
+          想玩哪个就点「想玩」，满 {FEEDBACK.ideaVoteThreshold} 个人想玩就排上开发，上线了会通知投票的人。看完规则有想法就留一句。
+        </p>
+      </section>
+      <section className="card ideas-ask">
+        <span className="grow">这几个都不想玩？说说你想玩什么类型的，下一批候选照这个挑。</span>
+        <button className="small" onClick={() => openFeedback(true)}>
+          我想玩…
+        </button>
       </section>
       {groups.length === 0 && <p className="muted">还没有候选。</p>}
       {groups.map((g) =>
-        g.status === 'shelved' && !showShelved ? (
-          <button key={g.status} className="small" onClick={() => setShowShelved(true)}>
-            看搁置的（{g.items.length}）
+        (g.status === 'shelved' || g.status === 'live') && !showFolded[g.status] ? (
+          <button key={g.status} className="small" onClick={() => setShowFolded((v) => ({ ...v, [g.status]: true }))}>
+            看{STATUS_TEXT[g.status]}的（{g.items.length}）
           </button>
         ) : (
           <section key={g.status} className="idea-group">
@@ -103,6 +113,8 @@ function IdeaList({ ideas, onChange }: { ideas: IdeaSummary[]; onChange(): void 
 
 function VoteButton({ idea, onChange }: { idea: IdeaSummary; onChange(): void }) {
   const [busy, setBusy] = useState(false);
+  // 只有候选能投；在做、上线、搁置的只显示票数
+  if (idea.status !== 'idea') return <span className="muted small">{idea.voters.length} 人想玩</span>;
   return (
     <button
       className={idea.myVote ? 'primary small' : 'small'}
@@ -160,7 +172,7 @@ function IdeaDetail({ idea, onChange }: { idea: IdeaSummary; onChange(): void })
           {live && (
             <>
               <span className="spacer" />
-              <button className="small" onClick={() => navigate('/room/new')}>
+              <button className="small" onClick={() => navigate(`/room/new?game=${encodeURIComponent(live.id)}`)}>
                 去开一桌
               </button>
             </>
