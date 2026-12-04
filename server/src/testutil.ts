@@ -5,6 +5,7 @@ export function testConfig(over: Partial<Config> = {}): Config {
   return {
     host: '127.0.0.1', port: 0, dataDir: '', webDir: '/nonexistent', ideasFile: '/nonexistent/ideas.json', baseUrl: 'http://127.0.0.1', basePath: '/',
     adminEmails: new Set(['admin@x.com']), resendApiKey: '', mailFrom: 'test', dev: false, buildId: 'test', ideasToken: '',
+    feedbackMailTo: [], opsToken: '',
     ...over,
   };
 }
@@ -12,8 +13,10 @@ export function testConfig(over: Partial<Config> = {}): Config {
 export class FakeMailer implements Mailer {
   sent: { to: string; subject: string; html: string }[] = [];
   fail = false;
+  /** 只对这些收件人失败 */
+  failFor = new Set<string>();
   async send(to: string, subject: string, html: string) {
-    if (this.fail) return false;
+    if (this.fail || this.failFor.has(to)) return false;
     this.sent.push({ to, subject, html });
     return true;
   }

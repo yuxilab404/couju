@@ -35,7 +35,7 @@ export default defineConfig({
       COUJU_DATA_DIR: dataDir,
       COUJU_WEB_DIR: 'dist/web',
       COUJU_ADMIN_EMAILS: [
-        'admin@e2e.test,admin2@e2e.test,admin3@e2e.test,admin4@e2e.test,admin5@e2e.test,admin6@e2e.test',
+        'admin@e2e.test,admin2@e2e.test,admin3@e2e.test,admin4@e2e.test,admin5@e2e.test,admin6@e2e.test,feedback@e2e.test',
         // 手机项目每条用例一个邮箱（同一邮箱 60 秒内不能重发验证码）
         ...['phone-360', 'phone-412'].flatMap((p) => [
           `${p}@e2e.test`,
@@ -43,10 +43,14 @@ export default defineConfig({
           `${p}-gd@e2e.test`,
           `${p}-zjh@e2e.test`,
           `${p}-ideas@e2e.test`,
+          `${p}-fb@e2e.test`,
           ...[1, 2, 3].map((i) => `${p}-r${i}@e2e.test`),
         ]),
       ].join(','),
       COUJU_BASE_URL: `http://127.0.0.1:${port}/game`,
+      // 反馈和灵感门槛邮件（ADR-0012）：开发模式下进 devOutbox，不真发
+      COUJU_FEEDBACK_MAIL_TO: 'agent@e2e.test',
+      COUJU_OPS_TOKEN: 'e2e-ops-token',
     },
   },
 });

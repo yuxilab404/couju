@@ -22,6 +22,10 @@ export interface Config {
   buildId: string;
   /** 灵感区导出接口的只读 token（ADR-0011）；空 = 只有管理员会话能读 */
   ideasToken: string;
+  /** 朋友反馈、灵感票数到门槛时发邮件给谁（ADR-0012）；空 = 只记库、不发信 */
+  feedbackMailTo: string[];
+  /** 运维接口 /api/ops/* 的 token（ADR-0012）：读反馈、标记已上线；空 = 只有管理员会话能用 */
+  opsToken: string;
 }
 
 export function loadConfig(): Config {
@@ -47,6 +51,11 @@ export function loadConfig(): Config {
     dev: env('COUJU_DEV') === '1',
     buildId: env('COUJU_BUILD_ID', 'dev'),
     ideasToken: env('COUJU_IDEAS_TOKEN'),
+    feedbackMailTo: env('COUJU_FEEDBACK_MAIL_TO')
+      .split(',')
+      .map((e) => e.trim())
+      .filter(Boolean),
+    opsToken: env('COUJU_OPS_TOKEN'),
   };
 }
 

@@ -8,6 +8,7 @@ import { scoreKey, type RoomPublic, type SeatSlot } from '../wire.ts';
 import { usePlatform } from './App.tsx';
 import { Avatar } from './Avatar.tsx';
 import { GamePicker } from './GameTiles.tsx';
+import { feedbackWhere } from './Feedback.tsx';
 import { href } from '../base.ts';
 import { navigate } from './router.ts';
 import { tableActivity } from '../update.ts';
@@ -33,6 +34,18 @@ export function Room({ roomId }: { roomId: string | null }) {
     tableActivity.set({ playing });
     return () => tableActivity.set({ playing: false });
   }, [playing]);
+
+  // 反馈时带上在哪一桌、玩什么、到哪一步了（ADR-0012）
+  const whereGame = st.room ? findGame(games, st.room.config.gameId) : undefined;
+  useEffect(() => {
+    feedbackWhere.set({
+      roomId: st.roomId ?? undefined,
+      gameId: whereGame?.id,
+      gameName: whereGame?.name,
+      phase: st.room?.phase,
+    });
+  }, [st.roomId, whereGame, st.room?.phase]);
+  useEffect(() => () => feedbackWhere.set(() => ({})), []);
 
   // 新建的房间拿到房号后改地址，方便复制给朋友
   useEffect(() => {

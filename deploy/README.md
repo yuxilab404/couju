@@ -90,6 +90,8 @@ docker stop couju && cp /var/lib/couju/backups/<文件> /var/lib/couju/data/couj
 | `RESEND_API_KEY` | 与签到系统共用的 Resend key |
 | `MAIL_FROM` | `凑局 <game@email.zyzl.link>`（Resend 已验证的域名） |
 | `COUJU_IDEAS_TOKEN` | 可选。灵感区导出接口 `GET /api/ideas/export` 的只读 token（ADR-0011），给 Claude 读票和反馈用；不配就只有管理员会话能读 |
+| `COUJU_FEEDBACK_MAIL_TO` | 可选。朋友反馈、灵感区候选满 2 票时发邮件给谁，逗号分隔（ADR-0012）；线上是 Claude 的 agent 邮箱。不配就只存库、不发信 |
+| `COUJU_OPS_TOKEN` | 可选。运维接口 `/api/ops/*`（读反馈、标记已上线）的 token（ADR-0012）；不配就只有管理员会话能用 |
 
 **绝不要**在线上设 `COUJU_DEV=1`：它会开放取验证码的测试接口（服务端在 https 地址下会拒绝以开发模式启动）。
 

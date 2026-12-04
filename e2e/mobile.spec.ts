@@ -464,3 +464,37 @@ test('手机竖屏：灵感区看候选、投想玩、留反馈再删掉', async
   await expectFits(page, '大厅灵感入口（投过票）');
   await shot(page, '大厅灵感入口（投过票）');
 });
+
+test('手机竖屏：顶栏点反馈，写一句、勾类型发出去，上线后弹提醒', async ({ page }, info) => {
+  await login(page, `${info.project.name}-fb@e2e.test`);
+  await page.getByRole('button', { name: '反馈', exact: true }).tap();
+  const dialog = page.getByRole('dialog', { name: '反馈' });
+  await expect(dialog).toBeInViewport({ ratio: 1 });
+  await expectFits(page, '反馈弹窗');
+  await shot(page, '反馈弹窗');
+  await dialog.getByLabel(/哪里不顺手/).fill(`${info.project.name} 手机上想要更大的字`);
+  await dialog.getByRole('button', { name: '派对反应' }).tap();
+  await dialog.getByRole('button', { name: '发送' }).tap();
+  await expect(dialog.getByRole('heading', { name: '收到了' })).toBeVisible();
+  await dialog.getByRole('button', { name: '好' }).tap();
+
+  // 灵感区引导说想玩的类型：类型放在前面
+  await page.getByRole('link', { name: '灵感', exact: true }).tap();
+  await page.getByRole('button', { name: '我想玩…' }).tap();
+  await expect(dialog.getByRole('button', { name: '合作' })).toBeVisible();
+  await expectFits(page, '灵感区说想玩的类型');
+  await shot(page, '灵感区说想玩的类型');
+  await dialog.getByRole('button', { name: '关闭' }).tap();
+
+  const ops = { headers: { authorization: 'Bearer e2e-ops-token' } };
+  const exp = await (await page.request.get('api/ops/feedback', ops)).json();
+  const mine = exp.feedback.find((f: { body: string }) => f.body === `${info.project.name} 手机上想要更大的字`);
+  await page.request.post(`api/ops/feedback/${mine.id}/shipped`, ops);
+  await page.goto('./');
+  const notice = page.getByRole('dialog', { name: '已上线' });
+  await expect(notice).toBeInViewport({ ratio: 1 });
+  await expectFits(page, '上线提醒');
+  await shot(page, '上线提醒');
+  await notice.getByRole('button', { name: '知道了' }).tap();
+  await expect(notice).toBeHidden();
+});

@@ -7,6 +7,7 @@ import { attachWebSocket, createApp } from './app.ts';
 import { loadConfig } from './config.ts';
 import { Db } from './db.ts';
 import { loadHandoff, saveHandoff } from './handoff.ts';
+import { Feedback } from './feedback.ts';
 import { Ideas } from './ideas.ts';
 import { createMailer } from './mailer.ts';
 import { Ratings } from './ratings.ts';
@@ -23,12 +24,13 @@ const mailer = createMailer(cfg);
 const accounts = new Accounts(db, cfg, mailer);
 const ratings = new Ratings(db);
 const ideas = new Ideas(db, cfg.ideasFile);
+const feedback = new Feedback(db, cfg, mailer, ideas);
 const rooms = new Rooms({ log: console.log, ratings });
 // 上一个进程优雅退出时留下的房间表（ADR-0006）：读回后大家重连就接着打
 const handoffPath = join(cfg.dataDir, 'rooms-handoff.json');
 const handoff = loadHandoff(handoffPath, Date.now(), console.log);
 if (handoff) console.log(`[couju] 从上一个进程接回 ${rooms.importState(handoff)} 个房间`);
-const app = createApp({ cfg, accounts, rooms, ratings, ideas, devOutbox: mailer.devOutbox });
+const app = createApp({ cfg, accounts, rooms, ratings, ideas, feedback, devOutbox: mailer.devOutbox });
 
 const server = serve({ fetch: app.fetch, hostname: cfg.host, port: cfg.port }, (info) => {
   console.log(`[couju] build=${cfg.buildId} 监听 ${info.address}:${info.port}，前端 ${cfg.webDir}`);
@@ -41,6 +43,9 @@ setInterval(ws.revalidate, 60_000).unref();
 
 setInterval(() => rooms.sweep(), 5_000).unref();
 setInterval(() => accounts.sweep(), 3_600_000).unref();
+// 没发出去的反馈邮件每小时补发一次（ADR-0012）
+setInterval(() => void feedback.flush(), 3_600_000).unref();
+if (cfg.feedbackMailTo.length === 0) console.warn('[couju] 没有配置 COUJU_FEEDBACK_MAIL_TO，朋友反馈只存库、不发邮件');
 
 for (const sig of ['SIGINT', 'SIGTERM'] as const) {
   process.on(sig, () => {

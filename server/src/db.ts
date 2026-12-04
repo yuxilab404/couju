@@ -75,6 +75,47 @@ CREATE TABLE IF NOT EXISTS idea_comments (
 );
 CREATE INDEX IF NOT EXISTS idx_idea_comments ON idea_comments(idea_id, created_at);
 CREATE INDEX IF NOT EXISTS idx_idea_comments_user ON idea_comments(user_id, created_at);
+-- 朋友反馈（ADR-0012）：提交后发邮件给 COUJU_FEEDBACK_MAIL_TO；mailed_at 为空 = 还没发出去，会重试
+CREATE TABLE IF NOT EXISTS feedback (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  body TEXT NOT NULL,
+  -- 想玩的游戏类型，JSON 数组
+  game_types TEXT NOT NULL DEFAULT '[]',
+  -- 提交时在哪个页面、哪一桌，JSON
+  context TEXT NOT NULL DEFAULT '{}',
+  created_at INTEGER NOT NULL,
+  mailed_at INTEGER,
+  shipped_at INTEGER,
+  ship_note TEXT NOT NULL DEFAULT ''
+);
+CREATE INDEX IF NOT EXISTS idx_feedback_user ON feedback(user_id, created_at);
+-- 灵感区候选的票数第一次达到门槛（ADR-0012）：发一次邮件；上线时标记，给投票的人发提醒
+CREATE TABLE IF NOT EXISTS idea_milestones (
+  idea_id TEXT PRIMARY KEY,
+  reached_at INTEGER NOT NULL,
+  mailed_at INTEGER,
+  shipped_at INTEGER,
+  ship_note TEXT NOT NULL DEFAULT ''
+);
+-- 反馈 / 门槛邮件逐个收件人的投递记录：补发时跳过已经发到的，每日额度按实际发出的封数算
+CREATE TABLE IF NOT EXISTS mail_log (
+  ref TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  sent_at INTEGER NOT NULL,
+  PRIMARY KEY (ref, recipient)
+);
+CREATE INDEX IF NOT EXISTS idx_mail_log_sent ON mail_log(sent_at);
+-- 上线提醒：每人每个来源（feedback:<id> / idea:<id>）最多一条，看过记 seen_at
+CREATE TABLE IF NOT EXISTS notices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id INTEGER NOT NULL REFERENCES users(id),
+  source TEXT NOT NULL,
+  text TEXT NOT NULL,
+  created_at INTEGER NOT NULL,
+  seen_at INTEGER,
+  UNIQUE (user_id, source)
+);
 `;
 
 export type Row = Record<string, unknown>;
