@@ -11,6 +11,7 @@ const doudizhu = defineTurnGame<State, Action, View>({
   id: 'doudizhu',
   version: 1,
   name: '斗地主',
+  blurb: '一个地主对两个农民，谁先出完手牌谁那边赢。',
   mode: 'turn',
   players: { min: 3, max: 3 },
   setup: ({ rng }) => rules.setup({ rng }),

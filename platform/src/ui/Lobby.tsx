@@ -5,6 +5,7 @@ import type { LobbyMeta } from '../wire.ts';
 import { api } from './api.ts';
 import { usePlatform } from './App.tsx';
 import { Avatar } from './Avatar.tsx';
+import { GameLaunchTiles } from './GameTiles.tsx';
 import { ideasTeaser, type IdeasTeaser } from './ideasTeaser.ts';
 import { navigate } from './router.ts';
 
@@ -37,7 +38,8 @@ export function Lobby() {
             建房
           </button>
         </div>
-        <p className="muted small">现在能玩：{games.map((g) => `${g.name}（${playersText(g.players)}）`).join('、')}。空位可以放机器人。</p>
+        <p className="muted small">现在能玩下面 {games.length} 个游戏，点一个直接开桌，进房后也能换。空位可以放机器人。</p>
+        <GameLaunchTiles games={games} onLaunch={(id) => navigate(`/room/new?game=${encodeURIComponent(id)}`)} />
         <form
           className="row"
           onSubmit={(e) => {
@@ -130,8 +132,4 @@ function IdeasCard() {
       </span>
     </a>
   );
-}
-
-function playersText(p: { min: number; max: number }): string {
-  return p.min === p.max ? `${p.min} 人` : `${p.min}–${p.max} 人`;
 }

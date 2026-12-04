@@ -7,6 +7,7 @@ import { RoomSession, type GameState, type RoomState } from '../session.ts';
 import { scoreKey, type RoomPublic, type SeatSlot } from '../wire.ts';
 import { usePlatform } from './App.tsx';
 import { Avatar } from './Avatar.tsx';
+import { GamePicker } from './GameTiles.tsx';
 import { href } from '../base.ts';
 import { navigate } from './router.ts';
 import { tableActivity } from '../update.ts';
@@ -18,6 +19,14 @@ export function Room({ roomId }: { roomId: string | null }) {
   const session = useMemo(() => new RoomSession(conn, me.id, games, buildId, roomId), [conn, me.id, games, buildId, roomId]);
   useEffect(() => () => session.leave(), [session]);
   const st = useSyncExternalStore(session.state.subscribe, session.state.get);
+  // 从大厅点某个游戏建房（/room/new?game=xx）：拿到房主身份后先切到那个游戏，只切一次
+  const [initialGame] = useState(() => (roomId === null ? new URLSearchParams(location.search).get('game') : null));
+  const initialApplied = useRef(false);
+  useEffect(() => {
+    if (!initialGame || initialApplied.current || !st.amHost || st.room?.phase !== 'waiting' || !session.engine) return;
+    initialApplied.current = true;
+    if (st.room.config.gameId !== initialGame) session.engine.selectGame(initialGame);
+  }, [initialGame, st.amHost, st.room, session]);
   // 对局中先不弹"有新版本"，这局打完再说
   const playing = st.status === 'in' && st.room?.phase === 'playing';
   useEffect(() => {
@@ -178,49 +187,44 @@ function Waiting({ st, session, def }: { st: RoomState; session: RoomSession; de
       {st.amHost && engine ? (
         <section className="card">
           <h3>玩什么</h3>
-          <div className="row wrap">
-            <label>
-              游戏
-              <select value={room.config.gameId} onChange={(e) => engine.selectGame(e.target.value)}>
-                {games.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {g.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {def.players.min !== def.players.max && (
-              <label>
-                人数
-                <select value={room.seats.length} onChange={(e) => engine.setSeatCount(Number(e.target.value))}>
-                  {range(def.players.min, def.players.max).map((n) => (
-                    <option key={n} value={n}>
-                      {n} 人
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {def.options?.map((o) => (
-              <label key={o.key}>
-                {o.label}
-                <select
-                  value={String(o.choices.findIndex((c) => c.value === room.config.options[o.key]))}
-                  onChange={(e) => engine.setOption(o.key, o.choices[Number(e.target.value)].value)}
-                >
-                  {o.choices.map((c, i) => (
-                    <option key={i} value={i}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            ))}
-          </div>
+          <p className="muted small">点一张换游戏，一共 {games.length} 个</p>
+          <GamePicker games={games} selected={room.config.gameId} onPick={(id) => engine.selectGame(id)} />
+          {(def.players.min !== def.players.max || (def.options?.length ?? 0) > 0) && (
+            <div className="row wrap">
+              {def.players.min !== def.players.max && (
+                <label>
+                  人数
+                  <select value={room.seats.length} onChange={(e) => engine.setSeatCount(Number(e.target.value))}>
+                    {range(def.players.min, def.players.max).map((n) => (
+                      <option key={n} value={n}>
+                        {n} 人
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )}
+              {def.options?.map((o) => (
+                <label key={o.key}>
+                  {o.label}
+                  <select
+                    value={String(o.choices.findIndex((c) => c.value === room.config.options[o.key]))}
+                    onChange={(e) => engine.setOption(o.key, o.choices[Number(e.target.value)].value)}
+                  >
+                    {o.choices.map((c, i) => (
+                      <option key={i} value={i}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              ))}
+            </div>
+          )}
         </section>
       ) : (
         <section className="card">
           <h3>{def.name}</h3>
+          {def.blurb && <p className="small">{def.blurb}</p>}
           <p className="muted small">
             {room.seats.length} 人 · 由房主选游戏和规则
             {def.options?.map((o) => {

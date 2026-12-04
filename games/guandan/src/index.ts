@@ -11,6 +11,7 @@ const guandan = defineTurnGame<State, Action, View, Options>({
   id: 'guandan',
   version: 1,
   name: '掼蛋',
+  blurb: '四个人，对家两两一队，配合出牌打升级。',
   mode: 'turn',
   players: { min: 4, max: 4 },
   // 对家一队：1、3 号位一队，2、4 号位一队

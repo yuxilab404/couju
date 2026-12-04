@@ -11,6 +11,7 @@ const liarRoulette = defineTurnGame<State, Action, View>({
   id: 'liar-roulette',
   version: 1,
   name: '唬牌',
+  blurb: '扣着出牌吹自己的牌，被抓就对自己扣一枪，活到最后赢。',
   mode: 'turn',
   players: { min: 3, max: 5 },
   setup: ({ numPlayers, rng }) => rules.setup({ numPlayers, rng }),

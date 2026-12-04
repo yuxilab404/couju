@@ -157,6 +157,8 @@ interface GameBase<S, V, O> {
   /** 规则或状态结构变了就加一；交接时版本不一致则拒绝接手 */
   version: number;
   name: string;
+  /** 一句话介绍，大厅和选游戏的卡片上显示，让没玩过的朋友一眼知道是什么（可选） */
+  blurb?: string;
   players: { min: number; max: number };
   /** 每个座位的队伍号；有固定队伍的游戏声明 */
   teams?(n: number): number[];

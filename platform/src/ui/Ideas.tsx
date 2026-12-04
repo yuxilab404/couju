@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { IDEAS, type IdeaComment, type IdeaStatus, type IdeaSummary } from '@couju/protocol';
 import { href } from '../base.ts';
 import { api } from './api.ts';
+import { playersText } from './GameTiles.tsx';
 import { usePlatform } from './App.tsx';
 import { Avatar } from './Avatar.tsx';
 import { navigate } from './router.ts';
@@ -13,9 +14,6 @@ import { navigate } from './router.ts';
 const STATUS_TEXT: Record<IdeaStatus, string> = { idea: '候选', building: '在做', live: '已上线', shelved: '搁置' };
 const ORDER: IdeaStatus[] = ['idea', 'building', 'live', 'shelved'];
 
-function playersText(p: { min: number; max: number }): string {
-  return p.min === p.max ? `${p.min} 人` : `${p.min}–${p.max} 人`;
-}
 
 function useIdeas() {
   const [ideas, setIdeas] = useState<IdeaSummary[] | null>(null);
