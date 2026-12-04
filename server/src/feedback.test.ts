@@ -108,6 +108,43 @@ describe('反馈与上线提醒', () => {
     expect(mails()).toHaveLength(1);
   });
 
+  it('多个收件人：一个失败只补发给它，已经收到的不重发；额度按实际发出的封数算', async () => {
+    setup([AGENT, 'owner@mail.test']);
+    const a = await login('a@x.com');
+    mailer.failFor.add('owner@mail.test');
+    await call('POST', '/api/feedback', { cookie: a, body: { body: '第一条' } });
+    await feedback.flush();
+    await feedback.flush();
+    expect(mailer.sent.filter((m) => m.subject.startsWith('[凑局反馈')).map((m) => m.to)).toEqual([AGENT]);
+    mailer.failFor.clear();
+    await feedback.flush();
+    expect(mailer.sent.filter((m) => m.subject.startsWith('[凑局反馈')).map((m) => m.to)).toEqual([AGENT, 'owner@mail.test']);
+    await feedback.flush();
+    expect(mailer.sent.filter((m) => m.subject.startsWith('[凑局反馈'))).toHaveLength(2);
+
+    // 今天已经发了 FEEDBACK.mailsPerDay - 1 封：下一条只够发给一个收件人
+    for (let i = 0; i < FEEDBACK.mailsPerDay - 3; i++) db.run('INSERT INTO mail_log(ref, recipient, sent_at) VALUES (?,?,?)', `x:${i}`, AGENT, now);
+    await call('POST', '/api/feedback', { cookie: a, body: { body: '第二条' } });
+    await feedback.flush();
+    expect(mailer.sent.filter((m) => m.subject.includes('第二条')).map((m) => m.to)).toEqual([AGENT]);
+  });
+
+  it('已经标记上线的候选不再发「可以排开发」邮件', async () => {
+    const a = await login('a@x.com');
+    const b = await login('b@x.com');
+    // 没到门槛就直接标记上线
+    await call('POST', '/api/ops/ideas/kittens/shipped', { auth: 'Bearer ops-token' });
+    // 到了门槛、邮件还没发出去就上线了
+    mailer.fail = true;
+    await call('PUT', '/api/ideas/coup/vote', { cookie: a });
+    await call('PUT', '/api/ideas/coup/vote', { cookie: b });
+    await feedback.flush();
+    await call('POST', '/api/ops/ideas/coup/shipped', { auth: 'Bearer ops-token' });
+    mailer.fail = false;
+    await feedback.flush();
+    expect(mails()).toHaveLength(0);
+  });
+
   it('没配收件人就只存库，不发信', async () => {
     setup([]);
     const a = await login('a@x.com');

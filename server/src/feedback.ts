@@ -132,38 +132,49 @@ export class Feedback {
   }
 
   private mailsToday(now: number): number {
-    const since = startOfDayCst(now);
-    const a = this.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM feedback WHERE mailed_at>=?', since);
-    const b = this.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM idea_milestones WHERE mailed_at>=?', since);
-    return Number(a?.n ?? 0) + Number(b?.n ?? 0);
+    return Number(this.db.get<{ n: number }>('SELECT COUNT(*) AS n FROM mail_log WHERE sent_at>=?', startOfDayCst(now))?.n ?? 0);
   }
 
-  private async sendAll(subject: string, html: string): Promise<boolean> {
-    let ok = true;
-    for (const to of this.cfg.feedbackMailTo) ok = (await this.mailer.send(to, subject, html)) && ok;
-    return ok;
+  /**
+   * 发给每个还没收到的收件人，每发出一封扣一次额度。全部收件人都发到了返回 true；
+   * 额度不够或有人失败返回 false，下次补发时只发没收到的。
+   */
+  private async deliver(ref: string, subject: string, html: string, budget: { left: number }): Promise<boolean> {
+    const done = new Set(this.db.all<{ recipient: string }>('SELECT recipient FROM mail_log WHERE ref=?', ref).map((r) => r.recipient));
+    let all = true;
+    for (const to of this.cfg.feedbackMailTo) {
+      if (done.has(to)) continue;
+      if (budget.left <= 0) return false;
+      if (await this.mailer.send(to, subject, html)) {
+        budget.left--;
+        this.db.run('INSERT OR IGNORE INTO mail_log(ref, recipient, sent_at) VALUES (?,?,?)', ref, to, this.now());
+      } else all = false;
+    }
+    return all;
   }
 
   private async doFlush(): Promise<void> {
     if (this.cfg.feedbackMailTo.length === 0) return;
     const now = this.now();
-    let budget = FEEDBACK.mailsPerDay - this.mailsToday(now);
+    const budget = { left: FEEDBACK.mailsPerDay - this.mailsToday(now) };
 
     const pending = this.db.all<MilestoneRow>(
-      'SELECT * FROM idea_milestones WHERE mailed_at IS NULL AND reached_at>=? ORDER BY reached_at',
+      // 已经上线的（包括没到门槛就直接标记上线的）不再发「可以排开发」
+      'SELECT * FROM idea_milestones WHERE mailed_at IS NULL AND shipped_at IS NULL AND reached_at>=? ORDER BY reached_at',
       now - RETRY_WINDOW_MS,
     );
     if (pending.length > 0) {
       const exp = await this.ideas.exportAll();
       for (const m of pending) {
-        if (budget <= 0) break;
+        if (budget.left <= 0) break;
         const idea = exp.ideas.find((i) => i.id === m.idea_id);
         if (!idea) continue;
         const [subject, html] = ideaMilestoneMail({
           ideaId: idea.id, name: idea.name, aka: idea.aka, voters: idea.votes, comments: idea.comments, baseUrl: this.cfg.baseUrl,
         });
-        budget--;
-        if (await this.sendAll(subject, html)) this.db.run('UPDATE idea_milestones SET mailed_at=? WHERE idea_id=?', this.now(), m.idea_id);
+        if (await this.deliver(`idea:${m.idea_id}`, subject, html, budget)) {
+          this.db.run('UPDATE idea_milestones SET mailed_at=? WHERE idea_id=?', this.now(), m.idea_id);
+        }
       }
     }
 
@@ -173,8 +184,8 @@ export class Feedback {
       now - RETRY_WINDOW_MS,
     );
     for (const f of rows) {
-      if (budget <= 0) {
-        this.log(`[feedback] 今天的反馈邮件额度用完了，还有 ${rows.length} 条以内没发，明天再补`);
+      if (budget.left <= 0) {
+        this.log('[feedback] 今天的反馈邮件额度用完了，剩下的明天补发');
         break;
       }
       const [subject, html] = feedbackMail({
@@ -187,8 +198,7 @@ export class Feedback {
         at: f.created_at,
         baseUrl: this.cfg.baseUrl,
       });
-      budget--;
-      if (await this.sendAll(subject, html)) this.db.run('UPDATE feedback SET mailed_at=? WHERE id=?', this.now(), f.id);
+      if (await this.deliver(`feedback:${f.id}`, subject, html, budget)) this.db.run('UPDATE feedback SET mailed_at=? WHERE id=?', this.now(), f.id);
     }
   }
 

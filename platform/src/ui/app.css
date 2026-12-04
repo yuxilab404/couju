@@ -258,7 +258,11 @@ label > textarea { color: var(--text); font-size: 15px; }
 
 /* 反馈（ADR-0012）：顶栏一个小按钮，弹窗里写字、勾类型 */
 .feedback-btn { white-space: nowrap; }
-.feedback-body { display: flex; flex-direction: column; gap: 12px; padding-top: 4px; }
+.feedback-body {
+  display: flex; flex-direction: column; gap: 12px; padding: 12px 16px 16px;
+  /* 矮屏或者把文本框拉高时，在弹窗里面滚动，发送按钮总能滚到 */
+  min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+}
 .feedback-text textarea {
   font: inherit; color: var(--text); background: var(--card); border: 1px solid var(--line);
   border-radius: 8px; padding: 8px 10px; resize: vertical; min-height: 88px; width: 100%;
@@ -267,5 +271,5 @@ label > textarea { color: var(--text); font-size: 15px; }
 .feedback-types legend { font-size: 13px; color: var(--muted); padding: 0; margin-bottom: 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .chip[aria-pressed='true'] { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
-.notice-list { margin: 8px 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
+.notice-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; }
 .ideas-ask { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }

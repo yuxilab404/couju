@@ -98,6 +98,14 @@ CREATE TABLE IF NOT EXISTS idea_milestones (
   shipped_at INTEGER,
   ship_note TEXT NOT NULL DEFAULT ''
 );
+-- 反馈 / 门槛邮件逐个收件人的投递记录：补发时跳过已经发到的，每日额度按实际发出的封数算
+CREATE TABLE IF NOT EXISTS mail_log (
+  ref TEXT NOT NULL,
+  recipient TEXT NOT NULL,
+  sent_at INTEGER NOT NULL,
+  PRIMARY KEY (ref, recipient)
+);
+CREATE INDEX IF NOT EXISTS idx_mail_log_sent ON mail_log(sent_at);
 -- 上线提醒：每人每个来源（feedback:<id> / idea:<id>）最多一条，看过记 seen_at
 CREATE TABLE IF NOT EXISTS notices (
   id INTEGER PRIMARY KEY AUTOINCREMENT,

@@ -184,16 +184,18 @@ export function ShipNotices() {
       <div className="rules-head">
         <h3>你提的已经上线了</h3>
       </div>
-      <ul className="notice-list">
-        {list.map((n) => (
-          <li key={n.id}>{n.text}</li>
-        ))}
-      </ul>
-      <div className="row">
-        <span className="spacer" />
-        <button className="primary" onClick={() => dismiss()}>
-          知道了
-        </button>
+      <div className="feedback-body">
+        <ul className="notice-list">
+          {list.map((n) => (
+            <li key={n.id}>{n.text}</li>
+          ))}
+        </ul>
+        <div className="row">
+          <span className="spacer" />
+          <button className="primary" onClick={() => dismiss()}>
+            知道了
+          </button>
+        </div>
       </div>
     </Dialog>
   );

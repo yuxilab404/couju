@@ -13,8 +13,10 @@ export function testConfig(over: Partial<Config> = {}): Config {
 export class FakeMailer implements Mailer {
   sent: { to: string; subject: string; html: string }[] = [];
   fail = false;
+  /** 只对这些收件人失败 */
+  failFor = new Set<string>();
   async send(to: string, subject: string, html: string) {
-    if (this.fail) return false;
+    if (this.fail || this.failFor.has(to)) return false;
     this.sent.push({ to, subject, html });
     return true;
   }
